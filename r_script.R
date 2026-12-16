@@ -50,13 +50,13 @@ theme_pm <- function(base_size = 11) {
 # 1. DATA IMPORT & PREPARATION
 # ==============================================================================
 
-setwd("/Users/victoriawiley/Library/CloudStorage/Dropbox/Documents/_PhD/Manuscripts/_submitted/2_Chapter 2 - tissue tropism/env tox and chem/final_submission_dec2026/figures")
+setwd("/path/to/wd")
 
 # Load primary tissue data (testes excluded from current analyses)
-df <- read.csv("/Users/victoriawiley/Library/CloudStorage/Dropbox/Documents/_PhD/Research/ch2_tissue_tropism/analysis/reanalysis_nov2026/all_data_wide_uncorrected.csv") %>%
+df <- read.csv("path/to/organ/data.csv") %>%
   dplyr::select(-testes_ug_g)
 
-df_feathers <- read.csv("/Users/victoriawiley/Library/CloudStorage/Dropbox/Documents/_PhD/Research/ch2_tissue_tropism/analysis/reanalysis_nov2026/feather_data_uncorrected.csv")
+df_feathers <- read.csv("path/to/feather/data.csv")
 
 # Convert tissue data to long format for modeling
 df_long <- df %>%
@@ -175,12 +175,9 @@ max_vals_tissue <- df_long %>%
 
 cld_tissue_plot <- left_join(cld_tissue, max_vals_tissue, by = c("tissue_type", "age"))
 
-# Constant vertical offsets (data units) so every tissue's label sits the same
-# distance above its box; a multiplicative offset crowds the low tissues.
 lab_gap  <- 0.040 * diff(range(df_long$hg_conc, na.rm = TRUE))
 star_gap <- 0.095 * diff(range(df_long$hg_conc, na.rm = TRUE))
 
-# Asterisks derived from the model rather than hard-coded, so they cannot go stale.
 age_tab <- as.data.frame(
     summary(emmeans(model_organs, pairwise ~ age | tissue_type,
                     adjust = "tukey")$contrasts)) %>%
@@ -222,7 +219,6 @@ fig1 <- ggplot(df_long, aes(x = tissue_type, y = hg_conc, fill = age)) +
   ) +
   labs(x = "Tissue", y = "THg concentration (μg/g dry wt)")
 
-# Reset graphics drivers if a background PDF device crashed previously
 graphics.off()
 
 # Print to screen and save
@@ -239,7 +235,7 @@ df_merged <- df %>%
   dplyr::select(bird_id, ends_with("_ug_g")) %>%
   inner_join(df_feathers, by = "bird_id")
 
-# Calculate aggregate category metrics
+# Calculate category metrics
 sophisticated_data <- df_merged %>%
   rowwise() %>%
   mutate(
@@ -257,7 +253,7 @@ sophisticated_data <- df_merged %>%
   mutate(Tissue_Type = factor(Tissue_Type,
                               levels = c("Whole Body", "Organs (Avg)", "Feathers (Avg)")))
 
-# Build Aggregate Violin Plot
+# Build Violin Plot
 fig2 <- ggplot(sophisticated_data, aes(x = Tissue_Type, y = Hg)) +
   geom_violin(aes(fill = Tissue_Type), alpha = 0.6, trim = FALSE,
               color = "gray30", linewidth = 0.4) +
@@ -324,13 +320,10 @@ reg_labels <- df_reg %>%
   ) %>%
   arrange(desc(r_squared))
 
-# Set factor levels to order facets by R-squared (largest to smallest)
 ordered_organs <- reg_labels$organ_type
 df_reg$organ_type     <- factor(df_reg$organ_type,     levels = ordered_organs)
 reg_labels$organ_type <- factor(reg_labels$organ_type, levels = ordered_organs)
 
-# Define terrain color palette for the 7 organs 
-# (sampling from n=9 avoids the invisible off-white at the end of the spectrum)
 pal_terrain <- setNames(terrain.colors(9)[1:7], ordered_organs)
 
 p_top <- ggplot(df_reg %>% filter(organ_type %in% ordered_organs[1:3]),
@@ -429,8 +422,8 @@ ggsave("Figure3_uncorrected.pdf", plot = fig3, width = 11, height = 6,
 # 7. CORRELATION HEAT MAP: ORGANS AND FEATHERS  --  FIGURE 4
 # ==============================================================================
 
-pal_corr      <- colorRampPalette(c("#2F4B85", "#F8FAFC", "#C1553A"))(200)  # S1/S2 heatmaps
-pal_corr_fig4 <- colorRampPalette(c("#F8FAFC", "#C1553A"))(200)             # Fig 4: white at 0 -> red at 1
+pal_corr      <- colorRampPalette(c("#2F4B85", "#F8FAFC", "#C1553A"))(200)  
+pal_corr_fig4 <- colorRampPalette(c("#F8FAFC", "#C1553A"))(200)            
 
 
 # Format dataset for correlation matrix
@@ -457,7 +450,7 @@ diag(p_final) <- 0
 # Flat light blue for non-significant cells
 pal_ns <- rep("#BFD3E6", 200)
 
-# Split the matrix; NA cells are skipped because na.label = " "
+# Split the matrix; NA cells are skipped 
 res_sig <- res_final; res_sig[p_final >= 0.05] <- NA
 res_ns  <- res_final; res_ns[p_final <  0.05] <- NA
 
@@ -482,7 +475,7 @@ draw_fig4 <- function() {
                                             tl.pos = "n", cl.pos = "n", bg = "transparent", add = TRUE), args_common)))
 }
 
-# Build Correlation Matrix Plot (screen)
+# Build Correlation Matrix Plot 
 draw_fig4()
 
 # Export as vector PDF
@@ -724,7 +717,7 @@ print(external_stats)
 # ==============================================================================
 
 # Convert tissue THg (ug/g dw) to blood-equivalent THg (ug/g ww)
-# Equations compiled by Ackerman et al. (2016)
+# Equations by Eagles-Smith et al. (2008)
 blood_equiv <- df %>%
   left_join(df_feathers, by = "bird_id") %>%
   mutate(
@@ -773,12 +766,7 @@ getwd()
 # 11. INDIVIDUAL-LEVEL DATA EXPORT  --  SUPPLEMENTAL TABLE S1
 # ==============================================================================
 
-# Whole-bird mass recorded at dissection. metadata.csv carries a UTF-8 BOM, so
-# read.csv renames "Bird #" to "X...Bird.." — match columns by pattern, not by
-# literal name. as.numeric() also turns bird 43's flagged estimate ("*29.28")
-# into NA, which is intended: the sheet notes it was never actually weighed.
-# Bird 11 has no mass recorded at all. Both appear blank in the table.
-meta <- read.csv("/Users/victoriawiley/Library/CloudStorage/Dropbox/Documents/_PhD/Research/ch2_tissue_tropism/analysis/reanalysis_nov2026/metadata.csv")
+meta <- read.csv("/path/to/file.csv")
 
 body_mass <- tibble(
   bird_id     = suppressWarnings(as.numeric(meta[[grep("Bird",        names(meta))[1]]])),
